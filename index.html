@@ -1044,7 +1044,7 @@
         lines.push(['FERMO', area, f.machine, f.cause, `${f.durationMin} min (${f.start}-${f.end})`, `${f.scope} - ${f.note || ''}`.trim()].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
       });
 
-      const blob = new Blob(['﻿' + lines.join('
+      const blob = new Blob(['﻿' + lines.join(')
 ')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
