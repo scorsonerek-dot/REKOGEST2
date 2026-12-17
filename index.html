@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Gestionale operativo linea CSS Rekogest 2: turni e presenze, produzione, controllo qualità 63B e registro fermi impianto." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>PlantOps MES · Rekogest 2 (CSS)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --nav-h: 68px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: calc(var(--nav-h) + 20px);
+      line-height: 1.45;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--ink);
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    }
+
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .regime-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 2px;
+    }
+
+    .regime-btn {
+      border: 0;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .regime-btn.active { background: var(--primary); color: #ffffff; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+    .btn-ghost { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #ffffff; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+
+    /* Main Container */
+    .container { max-width: 1040px; margin: 0 auto; padding: 14px 14px 0; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .card-subtitle { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-value { font-size: 22px; font-weight: 800; margin: 4px 0; }
+    .kpi-meta { font-size: 11px; color: var(--muted); }
+
+    .progress-track {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .progress-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.25s ease; }
+    .progress-fill.ok { background: var(--success); }
+    .progress-fill.warn { background: var(--warning); }
+    .progress-fill.bad { background: var(--danger); }
+
+    /* Sinottico 6 Aree */
+    .areas-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .areas-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .area-tile {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--success);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .area-tile:hover { background: #f1f5f9; }
+    .area-tile.has-stop { border-left-color: var(--danger); background: #fffafa; }
+    .area-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .area-name { font-size: 13px; font-weight: 700; }
+    .area-machines { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .badge-bad { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .form-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Lists / Items */
+    .list-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .item-title { font-size: 13px; font-weight: 700; }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .pareto-row { margin-bottom: 9px; }
+    .pareto-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 40;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn svg { width: 20px; height: 20px; stroke-width: 2; }
+
+    .nav-badge {
+      position: absolute;
+      top: 6px;
+      right: calc(50% - 22px);
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-bar select, .filter-bar input { max-width: 240px; padding: 7px 10px; border-radius: 9px; border: 1px solid #cbd5e1; font-size: 12px; }
+
+    .empty-state { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand-title">PlantOps MES · Rekogest 2</div>
+      <div class="brand-sub" id="regimeCaption">Linea CSS · Regime 4 Turni (6h) · Target 14.0 t/h / 20.0 b/h</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="regime-switch" role="group" aria-label="Regime turnazione">
+        <button class="regime-btn active" id="btnRegime4T" onclick="setRegime('4T')">4T (6h)</button>
+        <button class="regime-btn" id="btnRegime3T" onclick="setRegime('3T')">3T (8h)</button>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-ghost btn-sm" onclick="resetDemoData()">Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Resa Netta CSS</div>
+          <div class="kpi-value" id="kpiResa">0.0 t/h</div>
+          <div class="kpi-meta" id="kpiResaMeta">Target: 14.0 t/h · Ore nette: 0.0h</div>
+          <div class="progress-track"><div class="progress-fill" id="barResa" style="width:0%"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cadenza Balle</div>
+          <div class="kpi-value" id="kpiBalleRate">0.0 b/h</div>
+          <div class="kpi-meta" id="kpiBalleMeta">Target: 20.0 b/h · Totale: 0 balle</div>
+          <div class="progress-track"><div class="progress-fill" id="barBalle" style="width:0%"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Minuti Fermo</div>
+          <div class="kpi-value" id="kpiFermiMin">0 min</div>
+          <div class="kpi-meta" id="kpiFermiMeta">Eventi registrati: 0</div>
+          <div class="progress-track"><div class="progress-fill bad" id="barFermi" style="width:0%"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Squadra in Turno</div>
+          <div class="kpi-value" id="kpiStaff">0 / 0</div>
+          <div class="kpi-meta" id="kpiStaffMeta">Ore turno totali: 0.0h</div>
+          <div class="progress-track"><div class="progress-fill ok" id="barStaff" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Sinottico Linea Rekogest 2 (6 Aree)</h2>
+            <p class="card-subtitle">Tocca un'area per filtrare i relativi fermi impianto</p>
+          </div>
+          <span class="badge badge-info" id="totalTonBadge">0.00 t CSS</span>
+        </div>
+        <div class="areas-grid" id="sinotticoGrid"></div>
+      </div>
+
+      <div class="form-grid cols-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Analisi Pareto Causali Fermo</h2>
+            <span class="badge badge-warn" id="paretoTopLabel">-</span>
+          </div>
+          <div id="paretoList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Riepilogo Fine Turno</h2>
+            <span class="badge badge-ok" id="qcSummaryBadge">QC 63B OK</span>
+          </div>
+          <div id="shiftSummaryBox" class="item-sub" style="color:var(--ink);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: TURNI & PRESENZE -->
+    <section class="view" id="view-turni">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="staffFormTitle">Aggiungi / Modifica Operatore in Turno</h2>
+            <p class="card-subtitle">Fasce orarie aggiornate automaticamente in base al regime 4T (6h) o 3T (8h)</p>
+          </div>
+          <button class="btn btn-sm" id="btnCancelEditStaff" style="display:none" onclick="cancelEditStaff()">Annulla</button>
+        </div>
+
+        <form id="staffForm" onsubmit="saveStaff(event)">
+          <input type="hidden" id="staffEditId" />
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="staffName">Nome e Cognome</label>
+              <input type="text" id="staffName" placeholder="Es. Mario Rossi" required />
+            </div>
+            <div class="field">
+              <label for="staffRole">Postazione / Mansione</label>
+              <select id="staffRole">
+                <option value="Carrellista Tagliafili / 04A">Carrellista Tagliafili / 04A</option>
+                <option value="Operatore Linea / Sala Controllo">Operatore Linea / Sala Controllo</option>
+                <option value="Addetto Selezione / Tomra / Komet">Addetto Selezione / Tomra / Komet</option>
+                <option value="Carrellista Pressa MAC / Crosswrap">Carrellista Pressa MAC / Crosswrap</option>
+                <option value="Manutentore Impianto">Manutentore Impianto</option>
+                <option value="Responsabile / Capoturno">Responsabile / Capoturno</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="staffShift">Fascia Turno</label>
+              <select id="staffShift"></select>
+            </div>
+            <div class="field">
+              <label for="staffStatus">Stato Presenza</label>
+              <select id="staffStatus">
+                <option value="Presente">Presente</option>
+                <option value="Riposo turno">Riposo turno</option>
+                <option value="Ferie / Permesso">Ferie / Permesso</option>
+                <option value="Assente">Assente</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="staffExtraHours">Ore Straordinarie / Suppl.</label>
+              <input type="number" step="0.5" min="0" max="12" id="staffExtraHours" value="0" />
+            </div>
+            <div class="field">
+              <label for="staffNote">Note Turno</label>
+              <input type="text" id="staffNote" placeholder="Es. Coperto turno scendente" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary" id="btnSaveStaff">Salva Operatore</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Squadra & Monte Ore</h2>
+          <span class="badge badge-info" id="staffCountBadge">0 operatori</span>
+        </div>
+        <div id="staffList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PRODUZIONE & QUALITÀ 63B -->
+    <section class="view" id="view-produzione">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Registra Lotto / Sessione Produzione CSS</h2>
+            <p class="card-subtitle">Calcola resa netta (t/h) e cadenza balle (b/h) sottraendo i fermi registrati</p>
+          </div>
+        </div>
+        <form id="prodForm" onsubmit="addProduction(event)">
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="prodShift">Fascia Turno</label>
+              <select id="prodShift"></select>
+            </div>
+            <div class="field">
+              <label for="prodTons">Tonnellate CSS Prodotte (t)</label>
+              <input type="number" step="0.01" min="0" id="prodTons" placeholder="Es. 78.50" required />
+            </div>
+            <div class="field">
+              <label for="prodBales">Numero Balle (MAC 108/2 & Crosswrap)</label>
+              <input type="number" step="1" min="0" id="prodBales" placeholder="Es. 112" required />
+            </div>
+            <div class="field">
+              <label for="prodGrossHours">Ore Lorde Turno / Finestra</label>
+              <input type="number" step="0.25" min="0.25" max="24" id="prodGrossHours" value="6" required />
+            </div>
+            <div class="field">
+              <label for="prodGrids">Griglie Komet Montate</label>
+              <input type="text" id="prodGrids" placeholder="Es. Griglie 30mm / Set A" value="Griglie standard" />
+            </div>
+            <div class="field">
+              <label for="prodNote">Note Produzione</label>
+              <input type="text" id="prodNote" placeholder="Es. Flusso regolare, zero allarmi 63B" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+            <div class="card-title" style="font-size:13px; margin-bottom:8px;">Parametri Lettore Tomra 63B (Quality Control & Baionetta)</div>
+            <div class="form-grid cols-3">
+              <div class="field">
+                <label for="qcCloro">Cloro (%)</label>
+                <input type="number" step="0.01" id="qcCloro" value="0.45" />
+              </div>
+              <div class="field">
+                <label for="qcPci">PCI (MJ/kg)</label>
+                <input type="number" step="0.1" id="qcPci" value="18.2" />
+              </div>
+              <div class="field">
+                <label for="qcPcs">PCS (MJ/kg)</label>
+                <input type="number" step="0.1" id="qcPcs" value="19.6" />
+              </div>
+              <div class="field">
+                <label for="qcUmidita">Umidità (%)</label>
+                <input type="number" step="0.1" id="qcUmidita" value="14.5" />
+              </div>
+              <div class="field">
+                <label for="qcBayonets">Aperture Baionetta</label>
+                <input type="number" step="1" min="0" id="qcBayonets" value="0" />
+              </div>
+              <div class="field">
+                <label for="qcConformita">Esito Conformità</label>
+                <select id="qcConformita">
+                  <option value="Conforme">Conforme</option>
+                  <option value="Deviazione parziale">Deviazione parziale</option>
+                  <option value="Non conforme">Non conforme</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Registra Produzione</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Storico Produzioni & Controllo 63B</h2>
+          <span class="badge badge-ok" id="prodCountBadge">0 registrazioni</span>
+        </div>
+        <div id="prodList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: REGISTRO FERMI IMPIANTO -->
+    <section class="view" id="view-fermi">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Registra Fermo Impianto · Rekogest 2</h2>
+            <p class="card-subtitle">Calcolo automatico durata (anche oltre la mezzanotte) e classificazione linea/micro-fermo</p>
+          </div>
+        </div>
+        <form id="stopForm" onsubmit="addStop(event)">
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="stopArea">Area Linea Rekogest 2</label>
+              <select id="stopArea" onchange="populateMachines()"></select>
+            </div>
+            <div class="field">
+              <label for="stopMachine">Macchinario / Nastro / Rullo</label>
+              <select id="stopMachine"></select>
+            </div>
+            <div class="field">
+              <label for="stopCause">Tipologia / Causale Fermo</label>
+              <select id="stopCause"></select>
+            </div>
+            <div class="field">
+              <label for="stopStart">Ora Inizio (HH:MM)</label>
+              <input type="time" id="stopStart" required />
+            </div>
+            <div class="field">
+              <label for="stopEnd">Ora Fine (HH:MM)</label>
+              <input type="time" id="stopEnd" required />
+            </div>
+            <div class="field">
+              <label for="stopScope">Impatto Operativo</label>
+              <select id="stopScope">
+                <option value="Fermo linea totale">Fermo linea totale</option>
+                <option value="Micro-fermo / locale">Micro-fermo / locale</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="stopNote">Note Intervento / Dettagli</label>
+            <input type="text" id="stopNote" placeholder="Es. Intasamento rullo splitter 64Atc o pulizia lettore Tomra 63C" />
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Salva Fermo Impianto</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Elenco Fermi Registrati</h2>
+          <span class="badge badge-bad" id="stopTotalBadge">0 min</span>
+        </div>
+        <div class="filter-bar">
+          <select id="filterArea" onchange="renderStops()">
+            <option value="ALL">Tutte le 6 aree</option>
+          </select>
+          <select id="filterCause" onchange="renderStops()">
+            <option value="ALL">Tutte le causali</option>
+          </select>
+          <button class="btn btn-sm" onclick="clearStopFilters()">Azzera filtri</button>
+        </div>
+        <div id="stopList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-view="turni" onclick="switchView('turni')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Turni</span>
+    </button>
+    <button class="nav-btn" data-view="produzione" onclick="switchView('produzione')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      <span>Produzione</span>
+    </button>
+    <button class="nav-btn" data-view="fermi" onclick="switchView('fermi')">
+      <span class="nav-badge" id="navFermiBadge">0</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Fermi</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TARGET_TON_PER_HOUR = 14.0;
+    const TARGET_BALES_PER_HOUR = 20.0;
+
+    const SHIFTS_BY_REGIME = {
+      '4T': [
+        { code: '06/12', label: '06:00 - 12:00 (6h)', hours: 6 },
+        { code: '12/18', label: '12:00 - 18:00 (6h)', hours: 6 },
+        { code: '18/24', label: '18:00 - 24:00 (6h)', hours: 6 },
+        { code: '24/06', label: '24:00 - 06:00 (6h)', hours: 6 }
+      ],
+      '3T': [
+        { code: '08/16', label: '08:00 - 16:00 (8h)', hours: 8 },
+        { code: '16/24', label: '16:00 - 24:00 (8h)', hours: 8 },
+        { code: '24/08', label: '24:00 - 08:00 (8h)', hours: 8 }
+      ]
+    };
+
+    const PLANT_AREAS = [
+      {
+        id: 'area-1',
+        name: '1. Alimentazione & Triturazione',
+        machines: ['Tagliafili', 'Catenaria 04A', 'Trituratore Lindner Jupiter 2200 HP', 'Nastro 08L']
+      },
+      {
+        id: 'area-2',
+        name: '2. Deferrizzazione, ECS & Vaglio 18A',
+        machines: ['Nastro 08O', 'Deferrizzatore 13A', 'Deferrizzatore 13B', 'Nastro 36A (ECS)', 'Nastro 08E', 'Vaglio Rotante 18A (30mm)', 'Nastro 08R (Inerti)', 'Nastro 08C']
+      },
+      {
+        id: 'area-3',
+        name: '3. Sistema Aeraulico Nihot',
+        machines: ['Nastro 47A1', 'Sistema Aeraulico Nihot', 'Rullo 47A2', 'Rullo 47A3', 'Nastro 094 (Pesante)', 'Nastro 08Q (Media)', 'Nastro 47A4 (Leggera)', 'Nastro 27C', 'Nastro 27E']
+      },
+      {
+        id: 'area-4',
+        name: '4. Selezione Ottica & Splitter',
+        machines: ['Nastro 08A', 'Nastro Acceleratore 64C', 'Lettore Tomra 63C', 'Rullo Splitter 64Atc', 'Nastro 08S', 'Nastro Acceleratore 64A', 'Lettore Tomra 63A', 'Rullo Splitter 64Ata', 'Nastro 27F (+ PVC)', 'Nastri 27A / 27B (+ PVC)', 'Nastro 27G (Compattatori PVC)', 'Nastro 08T (- Buono)', 'Nastro 08H (- Buono)', 'Nastro 08G', 'Nastro 08F']
+      },
+      {
+        id: 'area-5',
+        name: '5. Raffinazione & Quality Control 63B',
+        machines: ['Raffinatore Lindner Komet 2200 HP', 'Nastro 08M', 'Nastro 08N', 'Lettore Tomra 63B (QC)', 'Baionetta 63B']
+      },
+      {
+        id: 'area-6',
+        name: '6. Pressatura & Filmatrice',
+        machines: ['Catenaria 07A', 'Pressa MAC 108/2', 'Imballatrice Crosswrap']
+      }
+    ];
+
+    const STOP_CAUSES = [
+      "Principio d'incendio",
+      "Compattatori in anomalia/blocco",
+      "Pulizia di fine turno",
+      "Stacco corrente elettrica",
+      "Mancanza di connessione",
+      "Rottura balla su filmatrice",
+      "Cambio bobina pressa",
+      "Rabbocco olio",
+      "Intervento RKBS",
+      "Ispezione e controllo",
+      "Caricamento RDF",
+      "Regolazione lame",
+      "Trituratore/raffinatore in blocco",
+      "Anomalia generica",
+      "Stacco inverter",
+      "Intasamento"
+    ];
+
+    const STORAGE_KEY = 'plantops_rekogest2_pwa_v1';
+
+    function getDefaultState() {
+      return {
+        regime: '4T',
+        staff: [
+          { id: 's1', name: 'Operatore 1', role: 'Carrellista Tagliafili / 04A', shift: '06/12', status: 'Presente', extraHours: 0, note: '' },
+          { id: 's2', name: 'Operatore 2', role: 'Operatore Linea / Sala Controllo', shift: '06/12', status: 'Presente', extraHours: 0.5, note: 'Controllo Tomra & 63B' },
+          { id: 's3', name: 'Operatore 3', role: 'Carrellista Pressa MAC / Crosswrap', shift: '06/12', status: 'Presente', extraHours: 0, note: '' },
+          { id: 's4', name: 'Operatore 4', role: 'Manutentore Impianto', shift: '06/12', status: 'Riposo turno', extraHours: 0, note: 'Turno riposo' }
+        ],
+        productions: [
+          {
+            id: 'p1',
+            shift: '06/12',
+            tons: 81.2,
+            bales: 116,
+            grossHours: 6,
+            grids: 'Griglie 30mm',
+            note: 'Avvio turno regolare',
+            qc: { cloro: 0.44, pci: 18.4, pcs: 19.8, umidita: 14.2, bayonets: 1, conformita: 'Conforme' }
+          }
+        ],
+        stops: [
+          {
+            id: 'f1',
+            areaId: 'area-4',
+            machine: 'Rullo Splitter 64Atc',
+            cause: 'Intasamento',
+            start: '07:15',
+            end: '07:32',
+            durationMin: 17,
+            scope: 'Micro-fermo / locale',
+            note: 'Accumulo frazione leggera su splitter 64Atc'
+          },
+          {
+            id: 'f2',
+            areaId: 'area-5',
+            machine: 'Raffinatore Lindner Komet 2200 HP',
+            cause: 'Regolazione lame',
+            start: '09:40',
+            end: '10:05',
+            durationMin: 25,
+            scope: 'Fermo linea totale',
+            note: 'Controllo gioco lame e griglie'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...getDefaultState(), ...parsed };
+      } catch {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setRegime(regime) {
+      state.regime = regime;
+      document.getElementById('btnRegime4T').classList.toggle('active', regime === '4T');
+      document.getElementById('btnRegime3T').classList.toggle('active', regime === '3T');
+      document.getElementById('regimeCaption').textContent =
+        regime === '4T'
+          ? 'Linea CSS · Regime 4 Turni (6h) · Target 14.0 t/h / 20.0 b/h'
+          : 'Linea CSS · Regime 3 Turni (8h) · Target 14.0 t/h / 20.0 b/h';
+
+      const defaultHours = regime === '4T' ? 6 : 8;
+      document.getElementById('prodGrossHours').value = defaultHours;
+
+      populateShiftSelects();
+      saveState();
+      renderAll();
+      showToast('Regime impostato su ' + (regime === '4T' ? '4 Turni (6h)' : '3 Turni (8h)'));
+    }
+
+    function populateShiftSelects() {
+      const shifts = SHIFTS_BY_REGIME[state.regime] || SHIFTS_BY_REGIME['4T'];
+      ['staffShift', 'prodShift'].forEach(id => {
+        const sel = document.getElementById(id);
+        const current = sel.value;
+        sel.innerHTML = shifts.map(s => `<option value="${s.code}">${s.label}</option>`).join('');
+        if (shifts.some(s => s.code === current)) sel.value = current;
+      });
+    }
+
+    function populateAreaAndCauseSelects() {
+      const stopArea = document.getElementById('stopArea');
+      const filterArea = document.getElementById('filterArea');
+      const stopCause = document.getElementById('stopCause');
+      const filterCause = document.getElementById('filterCause');
+
+      stopArea.innerHTML = PLANT_AREAS.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+      filterArea.innerHTML = `<option value="ALL">Tutte le 6 aree</option>` +
+        PLANT_AREAS.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+
+      stopCause.innerHTML = STOP_CAUSES.map(c => `<option value="${c}">${c}</option>`).join('');
+      filterCause.innerHTML = `<option value="ALL">Tutte le causali</option>` +
+        STOP_CAUSES.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      populateMachines();
+    }
+
+    function populateMachines() {
+      const areaId = document.getElementById('stopArea').value;
+      const area = PLANT_AREAS.find(a => a.id === areaId) || PLANT_AREAS[0];
+      const stopMachine = document.getElementById('stopMachine');
+      stopMachine.innerHTML = area.machines.map(m => `<option value="${m}">${m}</option>`).join('');
+    }
+
+    function calcDurationMin(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+      let startM = sh * 60 + sm;
+      let endM = eh * 60 + em;
+      if (endM < startM) endM += 24 * 60;
+      return Math.max(0, endM - startM);
+    }
+
+    // Staff CRUD
+    function saveStaff(e) {
+      e.preventDefault();
+      const editId = document.getElementById('staffEditId').value;
+      const entry = {
+        id: editId || ('s_' + Date.now()),
+        name: document.getElementById('staffName').value.trim(),
+        role: document.getElementById('staffRole').value,
+        shift: document.getElementById('staffShift').value,
+        status: document.getElementById('staffStatus').value,
+        extraHours: parseFloat(document.getElementById('staffExtraHours').value || 0),
+        note: document.getElementById('staffNote').value.trim()
+      };
+
+      if (editId) {
+        state.staff = state.staff.map(s => s.id === editId ? entry : s);
+        showToast('Operatore aggiornato');
+      } else {
+        state.staff.unshift(entry);
+        showToast('Operatore aggiunto');
+      }
+
+      cancelEditStaff();
+      saveState();
+      renderAll();
+    }
+
+    function editStaff(id) {
+      const item = state.staff.find(s => s.id === id);
+      if (!item) return;
+      document.getElementById('staffEditId').value = item.id;
+      document.getElementById('staffName').value = item.name;
+      document.getElementById('staffRole').value = item.role;
+      const shifts = SHIFTS_BY_REGIME[state.regime];
+      document.getElementById('staffShift').value = shifts.some(s => s.code === item.shift) ? item.shift : shifts[0].code;
+      document.getElementById('staffStatus').value = item.status;
+      document.getElementById('staffExtraHours').value = item.extraHours;
+      document.getElementById('staffNote').value = item.note || '';
+      document.getElementById('staffFormTitle').textContent = 'Modifica Operatore';
+      document.getElementById('btnCancelEditStaff').style.display = 'inline-flex';
+      document.getElementById('staffName').focus();
+    }
+
+    function cancelEditStaff() {
+      document.getElementById('staffEditId').value = '';
+      document.getElementById('staffForm').reset();
+      document.getElementById('staffExtraHours').value = '0';
+      document.getElementById('staffFormTitle').textContent = 'Aggiungi / Modifica Operatore in Turno';
+      document.getElementById('btnCancelEditStaff').style.display = 'none';
+    }
+
+    function deleteStaff(id) {
+      state.staff = state.staff.filter(s => s.id !== id);
+      saveState();
+      renderAll();
+      showToast('Operatore rimosso');
+    }
+
+    // Production CRUD
+    function addProduction(e) {
+      e.preventDefault();
+      const item = {
+        id: 'p_' + Date.now(),
+        shift: document.getElementById('prodShift').value,
+        tons: parseFloat(document.getElementById('prodTons').value || 0),
+        bales: parseInt(document.getElementById('prodBales').value || 0, 10),
+        grossHours: parseFloat(document.getElementById('prodGrossHours').value || 6),
+        grids: document.getElementById('prodGrids').value.trim() || 'Standard',
+        note: document.getElementById('prodNote').value.trim(),
+        qc: {
+          cloro: parseFloat(document.getElementById('qcCloro').value || 0),
+          pci: parseFloat(document.getElementById('qcPci').value || 0),
+          pcs: parseFloat(document.getElementById('qcPcs').value || 0),
+          umidita: parseFloat(document.getElementById('qcUmidita').value || 0),
+          bayonets: parseInt(document.getElementById('qcBayonets').value || 0, 10),
+          conformita: document.getElementById('qcConformita').value
+        }
+      };
+
+      state.productions.unshift(item);
+      document.getElementById('prodTons').value = '';
+      document.getElementById('prodBales').value = '';
+      document.getElementById('prodNote').value = '';
+      saveState();
+      renderAll();
+      showToast('Produzione registrata');
+    }
+
+    function deleteProduction(id) {
+      state.productions = state.productions.filter(p => p.id !== id);
+      saveState();
+      renderAll();
+      showToast('Registrazione produzione eliminata');
+    }
+
+    // Stops CRUD
+    function addStop(e) {
+      e.preventDefault();
+      const start = document.getElementById('stopStart').value;
+      const end = document.getElementById('stopEnd').value;
+      const durationMin = calcDurationMin(start, end);
+
+      const item = {
+        id: 'f_' + Date.now(),
+        areaId: document.getElementById('stopArea').value,
+        machine: document.getElementById('stopMachine').value,
+        cause: document.getElementById('stopCause').value,
+        start,
+        end,
+        durationMin,
+        scope: document.getElementById('stopScope').value,
+        note: document.getElementById('stopNote').value.trim()
+      };
+
+      state.stops.unshift(item);
+      document.getElementById('stopNote').value = '';
+      saveState();
+      renderAll();
+      showToast(`Fermo salvato (${durationMin} min)`);
+    }
+
+    function deleteStop(id) {
+      state.stops = state.stops.filter(s => s.id !== id);
+      saveState();
+      renderAll();
+      showToast('Fermo eliminato');
+    }
+
+    function clearStopFilters() {
+      document.getElementById('filterArea').value = 'ALL';
+      document.getElementById('filterCause').value = 'ALL';
+      renderStops();
+    }
+
+    function filterStopsByArea(areaId) {
+      document.getElementById('filterArea').value = areaId;
+      switchView('fermi');
+      renderStops();
+    }
+
+    function resetDemoData() {
+      if (!confirm('Vuoi ripristinare i dati dimostrativi di Rekogest 2?')) return;
+      state = getDefaultState();
+      saveState();
+      setRegime(state.regime);
+      showToast('Dati dimostrativi ripristinati');
+    }
+
+    function exportCSV() {
+      const lines = [
+        ['Tipo', 'Dettaglio 1', 'Dettaglio 2', 'Valore 1', 'Valore 2', 'Note'].join(';')
+      ];
+
+      state.staff.forEach(s => {
+        lines.push(['TURNO', s.shift, s.name, s.role, `${s.status} (Extra ${s.extraHours}h)`, s.note || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+      });
+
+      state.productions.forEach(p => {
+        const qcText = p.qc ? `Cl:${p.qc.cloro}% PCI:${p.qc.pci} PCS:${p.qc.pcs} Umid:${p.qc.umidita}% Baion:${p.qc.bayonets} (${p.qc.conformita})` : '';
+        lines.push(['PRODUZIONE', p.shift, p.grids, `${p.tons} t`, `${p.bales} balle (${p.grossHours}h)`, `${qcText} ${p.note || ''}`.trim()].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+      });
+
+      state.stops.forEach(f => {
+        const area = PLANT_AREAS.find(a => a.id === f.areaId)?.name || f.areaId;
+        lines.push(['FERMO', area, f.machine, f.cause, `${f.durationMin} min (${f.start}-${f.end})`, `${f.scope} - ${f.note || ''}`.trim()].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+      });
+
+      const blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rekogest2_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV esportato');
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderStaff();
+      renderProductions();
+      renderStops();
+      document.getElementById('navFermiBadge').textContent = state.stops.length;
+    }
+
+    function renderDashboard() {
+      const totalTons = state.productions.reduce((acc, p) => acc + (p.tons || 0), 0);
+      const totalBales = state.productions.reduce((acc, p) => acc + (p.bales || 0), 0);
+      const totalGrossHours = state.productions.reduce((acc, p) => acc + (p.grossHours || 0), 0);
+
+      const lineStopMin = state.stops
+        .filter(f => f.scope === 'Fermo linea totale')
+        .reduce((acc, f) => acc + (f.durationMin || 0), 0);
+      const allStopMin = state.stops.reduce((acc, f) => acc + (f.durationMin || 0), 0);
+
+      const netHours = Math.max(0.1, totalGrossHours - lineStopMin / 60);
+      const netTonRate = state.productions.length ? totalTons / netHours : 0;
+      const netBaleRate = state.productions.length ? totalBales / netHours : 0;
+
+      const presentStaff = state.staff.filter(s => s.status === 'Presente');
+      const baseShiftHours = state.regime === '4T' ? 6 : 8;
+      const totalStaffHours = presentStaff.reduce((acc, s) => acc + baseShiftHours + (s.extraHours || 0), 0);
+
+      document.getElementById('kpiResa').textContent = netTonRate.toFixed(1) + ' t/h';
+      document.getElementById('kpiResaMeta').textContent = `Target: ${TARGET_TON_PER_HOUR.toFixed(1)} t/h · Ore nette: ${netHours.toFixed(1)}h`;
+      const resaPct = Math.min(100, (netTonRate / TARGET_TON_PER_HOUR) * 100);
+      const barResa = document.getElementById('barResa');
+      barResa.style.width = resaPct + '%';
+      barResa.className = 'progress-fill ' + (netTonRate >= TARGET_TON_PER_HOUR ? 'ok' : netTonRate >= TARGET_TON_PER_HOUR * 0.85 ? 'warn' : 'bad');
+
+      document.getElementById('kpiBalleRate').textContent = netBaleRate.toFixed(1) + ' b/h';
+      document.getElementById('kpiBalleMeta').textContent = `Target: ${TARGET_BALES_PER_HOUR.toFixed(1)} b/h · Totale: ${totalBales} balle`;
+      const balePct = Math.min(100, (netBaleRate / TARGET_BALES_PER_HOUR) * 100);
+      const barBalle = document.getElementById('barBalle');
+      barBalle.style.width = balePct + '%';
+      barBalle.className = 'progress-fill ' + (netBaleRate >= TARGET_BALES_PER_HOUR ? 'ok' : netBaleRate >= TARGET_BALES_PER_HOUR * 0.85 ? 'warn' : 'bad');
+
+      document.getElementById('kpiFermiMin').textContent = allStopMin + ' min';
+      document.getElementById('kpiFermiMeta').textContent = `Linea totale: ${lineStopMin} min · Eventi: ${state.stops.length}`;
+      document.getElementById('barFermi').style.width = Math.min(100, (allStopMin / 180) * 100) + '%';
+
+      document.getElementById('kpiStaff').textContent = `${presentStaff.length} / ${state.staff.length}`;
+      document.getElementById('kpiStaffMeta').textContent = `Ore turno totali: ${totalStaffHours.toFixed(1)}h`;
+      document.getElementById('barStaff').style.width = state.staff.length ? ((presentStaff.length / state.staff.length) * 100) + '%' : '0%';
+
+      document.getElementById('totalTonBadge').textContent = totalTons.toFixed(2) + ' t CSS';
+
+      // Sinottico 6 aree
+      const sinotticoGrid = document.getElementById('sinotticoGrid');
+      sinotticoGrid.innerHTML = PLANT_AREAS.map(area => {
+        const areaStops = state.stops.filter(f => f.areaId === area.id);
+        const areaMin = areaStops.reduce((acc, f) => acc + (f.durationMin || 0), 0);
+        const hasStop = areaStops.length > 0;
+        return `
+          <div class="area-tile ${hasStop ? 'has-stop' : ''}" onclick="filterStopsByArea('${area.id}')">
+            <div class="area-top">
+              <span class="area-name">${area.name}</span>
+              <span class="badge ${hasStop ? 'badge-bad' : 'badge-ok'}">${hasStop ? areaMin + ' min (' + areaStops.length + ')' : 'In marcia'}</span>
+            </div>
+            <div class="area-machines">${area.machines.join(' · ')}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Pareto causali
+      const causeTotals = {};
+      state.stops.forEach(f => {
+        causeTotals[f.cause] = (causeTotals[f.cause] || 0) + (f.durationMin || 0);
+      });
+      const sortedCauses = Object.entries(causeTotals).sort((a, b) => b[1] - a[1]);
+      const paretoList = document.getElementById('paretoList');
+      const paretoTopLabel = document.getElementById('paretoTopLabel');
+
+      if (!sortedCauses.length) {
+        paretoList.innerHTML = '<div class="empty-state">Nessun fermo registrato</div>';
+        paretoTopLabel.textContent = 'Nessun fermo';
+      } else {
+        const maxMin = sortedCauses[0][1] || 1;
+        paretoTopLabel.textContent = `${sortedCauses[0][0]} (${sortedCauses[0][1]} min)`;
+        paretoList.innerHTML = sortedCauses.slice(0, 6).map(([cause, mins]) => `
+          <div class="pareto-row">
+            <div class="pareto-head"><span>${cause}</span><span>${mins} min</span></div>
+            <div class="progress-track"><div class="progress-fill warn" style="width:${Math.round((mins / maxMin) * 100)}%"></div></div>
+          </div>
+        `).join('');
+      }
+
+      // Riepilogo fine turno & QC 63B
+      const latestProd = state.productions[0];
+      const avgWeightKg = totalBales > 0 ? ((totalTons * 1000) / totalBales).toFixed(0) : 0;
+      const qcBadge = document.getElementById('qcSummaryBadge');
+      const summaryBox = document.getElementById('shiftSummaryBox');
+
+      if (!latestProd) {
+        qcBadge.textContent = 'In attesa dati';
+        qcBadge.className = 'badge badge-info';
+        summaryBox.innerHTML = 'Nessuna produzione inserita nel turno corrente.';
+      } else {
+        const qc = latestProd.qc || {};
+        const isOk = qc.conformita === 'Conforme';
+        qcBadge.textContent = `63B: ${qc.conformita || 'N/D'}`;
+        qcBadge.className = 'badge ' + (isOk ? 'badge-ok' : 'badge-warn');
+        summaryBox.innerHTML = `
+          <div><strong>Ultimo lotto:</strong> ${latestProd.tons.toFixed(2)} t · ${latestProd.bales} balle (Peso medio: ~${avgWeightKg} kg/balla)</div>
+          <div style="margin-top:4px;"><strong>Griglie Komet:</strong> ${latestProd.grids}</div>
+          <div style="margin-top:4px;"><strong>Tomra 63B:</strong> Cloro ${qc.cloro ?? '-'}% · PCI ${qc.pci ?? '-'} MJ/kg · PCS ${qc.pcs ?? '-'} MJ/kg · Umidità ${qc.umidita ?? '-'}% · Baionetta ${qc.bayonets ?? 0}</div>
+        `;
+      }
+    }
+
+    function renderStaff() {
+      const list = document.getElementById('staffList');
+      document.getElementById('staffCountBadge').textContent = `${state.staff.length} operatori`;
+      const baseShiftHours = state.regime === '4T' ? 6 : 8;
+
+      if (!state.staff.length) {
+        list.innerHTML = '<div class="empty-state">Nessun operatore inserito.</div>';
+        return;
+      }
+
+      list.innerHTML = state.staff.map(s => {
+        const totalH = s.status === 'Presente' ? baseShiftHours + (s.extraHours || 0) : (s.extraHours || 0);
+        const statusBadge = s.status === 'Presente' ? 'badge-ok' : s.status === 'Riposo turno' ? 'badge-info' : 'badge-warn';
+        return `
+          <div class="list-item">
+            <div>
+              <div class="item-title">${s.name} <span class="badge ${statusBadge}">${s.status}</span></div>
+              <div class="item-sub">${s.role} · Turno ${s.shift} · Monte ore: <strong>${totalH.toFixed(1)}h</strong>${s.extraHours ? ` (+${s.extraHours}h extra)` : ''}</div>
+              ${s.note ? `<div class="item-sub">Note: ${s.note}</div>` : ''}
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm" onclick="editStaff('${s.id}')">Modifica</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStaff('${s.id}')">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderProductions() {
+      const list = document.getElementById('prodList');
+      document.getElementById('prodCountBadge').textContent = `${state.productions.length} registrazioni`;
+
+      if (!state.productions.length) {
+        list.innerHTML = '<div class="empty-state">Nessuna produzione registrata.</div>';
+        return;
+      }
+
+      list.innerHTML = state.productions.map(p => {
+        const qc = p.qc || {};
+        return `
+          <div class="list-item">
+            <div>
+              <div class="item-title">Turno ${p.shift} · ${p.tons.toFixed(2)} t · ${p.bales} balle <span class="badge badge-info">${p.grossHours}h</span></div>
+              <div class="item-sub">Griglie Komet: <strong>${p.grids}</strong> · 63B: Cloro ${qc.cloro}% | PCI ${qc.pci} | PCS ${qc.pcs} | Umid. ${qc.umidita}% | Baionetta ${qc.bayonets} (${qc.conformita})</div>
+              ${p.note ? `<div class="item-sub">Note: ${p.note}</div>` : ''}
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-danger btn-sm" onclick="deleteProduction('${p.id}')">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStops() {
+      const areaFilter = document.getElementById('filterArea').value;
+      const causeFilter = document.getElementById('filterCause').value;
+
+      const filtered = state.stops.filter(f => {
+        if (areaFilter !== 'ALL' && f.areaId !== areaFilter) return false;
+        if (causeFilter !== 'ALL' && f.cause !== causeFilter) return false;
+        return true;
+      });
+
+      const totMin = filtered.reduce((acc, f) => acc + (f.durationMin || 0), 0);
+      document.getElementById('stopTotalBadge').textContent = `${totMin} min (${filtered.length})`;
+
+      const list = document.getElementById('stopList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty-state">Nessun fermo corrispondente ai filtri selezionati.</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(f => {
+        const areaName = PLANT_AREAS.find(a => a.id === f.areaId)?.name || f.areaId;
+        const scopeBadge = f.scope === 'Fermo linea totale' ? 'badge-bad' : 'badge-warn';
+        return `
+          <div class="list-item">
+            <div>
+              <div class="item-title">${f.machine} · <span class="badge ${scopeBadge}">${f.durationMin} min</span></div>
+              <div class="item-sub">${areaName} · Causale: <strong>${f.cause}</strong> · Fascia ${f.start}–${f.end}</div>
+              ${f.note ? `<div class="item-sub">Note: ${f.note}</div>` : ''}
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-danger btn-sm" onclick="deleteStop('${f.id}')">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Init
+    populateShiftSelects();
+    populateAreaAndCauseSelects();
+    setRegime(state.regime);
+    renderAll();
+
+    // Register Service Worker for PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
